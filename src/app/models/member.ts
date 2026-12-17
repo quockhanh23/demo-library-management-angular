@@ -1,11 +1,16 @@
+export type MemberStatus = 'ACTIVE' | 'INACTIVE' | 'BANNED';
+export type Role = 'ADMIN' | 'MEMBER';
+
 export interface Member {
-  id?: string;
+  id?: number;
   name?: string;
   password?: string;
   confirmPassword?: string;
   email?: string;
   phoneNumber?: string;
-  status?: string;
+  avatar?: string;
+  status?: MemberStatus;
+  role?: Role;
   createdAt?: string;
   updatedAt?: string;
 }

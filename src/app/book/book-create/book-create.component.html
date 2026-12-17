@@ -1,28 +1,37 @@
-<form [formGroup]="bookForm" (ngSubmit)="createBook()">
-  <section>
-    <div class="container">
-      <div class="row justify-content-center">
-        <div class="col-12 col-md-8 col-lg-8 col-xl-6">
-          <div class="row align-items-center">
-            <div class="col mt-4">
-              <input type="text" formControlName="title" class="form-control"
-                     placeholder="Tên sản phẩm">
-            </div>
-          </div>
-          <div class="row align-items-center">
-            <div class="col mt-4">
-              <input type="text" formControlName="author" class="form-control"
-                     placeholder="Mô tả sản phẩm">
-            </div>
-          </div>
-          <div class="row align-items-center">
-            <div class="col mt-4">
-              <input type="text" formControlName="publisher" class="form-control"
-                     placeholder="Mô tả sản phẩm">
-            </div>
-          </div>
-        </div>
-      </div>
+<form [formGroup]="bookForm" (ngSubmit)="save()">
+  <div class="form-row">
+    <div class="form-group col-md-6">
+      <label for="title">Tên sách *</label>
+      <input id="title" class="form-control" formControlName="title" [class.is-invalid]="isInvalid(bookForm, 'title')">
+      <div class="invalid-feedback">Vui lòng nhập tên sách</div>
     </div>
-  </section>
+    <div class="form-group col-md-6">
+      <label for="author">Tác giả</label>
+      <input id="author" class="form-control" formControlName="author">
+    </div>
+  </div>
+  <div class="form-row">
+    <div class="form-group col-md-6">
+      <label for="publisher">Nhà xuất bản</label>
+      <input id="publisher" class="form-control" formControlName="publisher">
+    </div>
+    <div class="form-group col-md-3">
+      <label for="yearPublished">Năm xuất bản</label>
+      <input id="yearPublished" type="number" class="form-control" formControlName="yearPublished"
+             [class.is-invalid]="isInvalid(bookForm, 'yearPublished')">
+      <div class="invalid-feedback">Năm không hợp lệ (tối đa {{currentYear}})</div>
+    </div>
+    <div class="form-group col-md-3">
+      <label for="idCategory">Thể loại</label>
+      <select id="idCategory" class="form-control" formControlName="idCategory">
+        <option [ngValue]="null">-- Không chọn --</option>
+        <option *ngFor="let c of categories" [ngValue]="c.id">{{c.type}}</option>
+      </select>
+    </div>
+  </div>
+  <div class="form-group">
+    <label for="coverPhoto">Link ảnh bìa</label>
+    <input id="coverPhoto" class="form-control" formControlName="coverPhoto" placeholder="https://...">
+  </div>
+  <button type="submit" class="btn btn-primary">{{book?.id ? 'Lưu thay đổi' : 'Thêm sách'}}</button>
 </form>

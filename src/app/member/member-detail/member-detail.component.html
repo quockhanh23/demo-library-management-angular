@@ -1,1 +1,119 @@
-<p>member-detail works!</p>
+<div *ngIf="member">
+  <div class="page-header">
+    <h2>{{isSelf ? 'Hồ sơ của tôi' : 'Thông tin thành viên'}}</h2>
+  </div>
+
+  <div class="row">
+    <div class="mb-4" [ngClass]="isSelf ? 'col-lg-7' : 'col-lg-8'">
+      <div class="card h-100">
+        <div class="card-body">
+          <div class="d-flex align-items-center mb-4">
+            <img *ngIf="member.avatar; else initial" [src]="member.avatar" class="avatar" alt="avatar"
+                 (error)="member.avatar = ''">
+            <ng-template #initial><span class="avatar-initial lg">{{member.name?.charAt(0) | uppercase}}</span></ng-template>
+            <div>
+              <h4 class="mb-1">{{member.name}}</h4>
+              <span class="badge badge-info mr-1">{{(member.role || 'MEMBER') | label}}</span>
+              <span class="badge" [ngClass]="member.status === 'ACTIVE' ? 'badge-success' : 'badge-danger'">
+                {{member.status | label}}
+              </span>
+              <small class="d-block text-muted mt-1">Tham gia ngày {{member.createdAt | date:'dd/MM/yyyy'}}</small>
+            </div>
+          </div>
+
+          <form [formGroup]="profileForm" (ngSubmit)="updateProfile()">
+            <div class="form-row">
+              <div class="form-group col-sm-6">
+                <label for="name">Họ tên</label>
+                <input id="name" class="form-control" formControlName="name"
+                       [class.is-invalid]="isInvalid(profileForm, 'name')">
+                <div class="invalid-feedback">Vui lòng nhập họ tên</div>
+              </div>
+              <div class="form-group col-sm-6">
+                <label for="phoneNumber">Số điện thoại</label>
+                <input id="phoneNumber" type="tel" class="form-control" formControlName="phoneNumber">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="email">Email</label>
+              <input id="email" type="email" class="form-control" formControlName="email"
+                     [class.is-invalid]="isInvalid(profileForm, 'email')">
+              <div class="invalid-feedback">Vui lòng nhập email hợp lệ</div>
+            </div>
+            <div class="form-group">
+              <label for="avatar">Link ảnh đại diện</label>
+              <input id="avatar" class="form-control" formControlName="avatar" placeholder="https://...">
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="material-icons-round">save</i>Lưu thay đổi</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5 mb-4" *ngIf="isSelf">
+      <div class="card h-100">
+        <div class="card-body">
+          <h5 class="card-title"><i class="material-icons-round">lock_reset</i>Đổi mật khẩu</h5>
+          <form [formGroup]="passwordForm" (ngSubmit)="changePassword()">
+            <div class="form-group">
+              <label for="oldPassword">Mật khẩu hiện tại</label>
+              <input id="oldPassword" type="password" class="form-control" formControlName="oldPassword"
+                     autocomplete="current-password" [class.is-invalid]="isInvalid(passwordForm, 'oldPassword')">
+              <div class="invalid-feedback">Vui lòng nhập mật khẩu hiện tại</div>
+            </div>
+            <div class="form-group">
+              <label for="newPassword">Mật khẩu mới</label>
+              <input id="newPassword" type="password" class="form-control" formControlName="newPassword"
+                     autocomplete="new-password" [class.is-invalid]="isInvalid(passwordForm, 'newPassword')">
+              <div class="invalid-feedback">Mật khẩu phải có ít nhất 6 ký tự</div>
+            </div>
+            <div class="form-group">
+              <label for="confirmPassword">Nhập lại mật khẩu mới</label>
+              <input id="confirmPassword" type="password" class="form-control" formControlName="confirmPassword"
+                     autocomplete="new-password" [class.is-invalid]="isInvalid(passwordForm, 'confirmPassword')">
+              <div class="invalid-feedback">Vui lòng nhập lại mật khẩu mới</div>
+            </div>
+            <button type="submit" class="btn btn-outline-primary">Đổi mật khẩu</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card table-card mb-4" *ngIf="isSelf">
+    <div class="card-body pb-0">
+      <h5 class="card-title"><i class="material-icons-round">history</i>Lịch sử mượn sách</h5>
+    </div>
+    <div class="empty-state" *ngIf="transactionPage?.content?.length === 0">
+      <i class="material-icons-round">inventory_2</i>Bạn chưa mượn sách nào.
+    </div>
+    <div class="table-responsive" *ngIf="transactionPage?.content?.length">
+      <table class="table table-hover">
+        <thead>
+        <tr>
+          <th>Sách</th>
+          <th>Ngày mượn</th>
+          <th>Ngày trả</th>
+          <th>Trạng thái</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr *ngFor="let t of transactionPage?.content; trackBy: trackById">
+          <td><a [routerLink]="['/detailBook', t.bookId]">Sách #{{t.bookId}}</a></td>
+          <td>{{t.transactionDate | date:'dd/MM/yyyy'}}</td>
+          <td>{{(t.returnDate | date:'dd/MM/yyyy') || '—'}}</td>
+          <td>
+            <span class="badge" [ngClass]="{
+              'badge-warning': t.status === 'PROGRESS',
+              'badge-success': t.status === 'COMPLETED',
+              'badge-secondary': t.status === 'CANCELED'}">{{t.status | label}}</span>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="px-3 pb-3">
+      <app-pagination [page]="transactionPage?.page" (pageChange)="loadTransactions($event)"></app-pagination>
+    </div>
+  </div>
+</div>

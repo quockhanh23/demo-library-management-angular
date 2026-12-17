@@ -1,1 +1,45 @@
-<p>member-create works!</p>
+<div class="auth-wrap wide">
+  <div class="card">
+    <div class="card-body">
+      <div class="auth-icon"><i class="material-icons-round">person_add</i></div>
+      <h3 class="text-center mb-1">Tạo tài khoản</h3>
+      <p class="text-center text-muted mb-4">Trở thành thành viên của thư viện</p>
+      <form [formGroup]="registerForm" (ngSubmit)="register()">
+        <div class="form-row">
+          <div class="form-group col-sm-6">
+            <label for="name">Họ tên</label>
+            <input id="name" class="form-control" formControlName="name" autocomplete="name"
+                   [class.is-invalid]="isInvalid(registerForm, 'name')">
+            <div class="invalid-feedback">Vui lòng nhập họ tên</div>
+          </div>
+          <div class="form-group col-sm-6">
+            <label for="phoneNumber">Số điện thoại</label>
+            <input id="phoneNumber" type="tel" class="form-control" formControlName="phoneNumber" autocomplete="tel">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input id="email" type="email" class="form-control" formControlName="email" autocomplete="email"
+                 [class.is-invalid]="isInvalid(registerForm, 'email')">
+          <div class="invalid-feedback">Vui lòng nhập email hợp lệ</div>
+        </div>
+        <div class="form-row">
+          <div class="form-group col-sm-6">
+            <label for="password">Mật khẩu</label>
+            <input id="password" type="password" class="form-control" formControlName="password" autocomplete="new-password"
+                   [class.is-invalid]="isInvalid(registerForm, 'password')">
+            <div class="invalid-feedback">Ít nhất 6 ký tự</div>
+          </div>
+          <div class="form-group col-sm-6">
+            <label for="confirmPassword">Nhập lại mật khẩu</label>
+            <input id="confirmPassword" type="password" class="form-control" formControlName="confirmPassword"
+                   autocomplete="new-password" [class.is-invalid]="isInvalid(registerForm, 'confirmPassword')">
+            <div class="invalid-feedback">Vui lòng nhập lại mật khẩu</div>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block py-2 mt-3">Đăng ký</button>
+      </form>
+      <p class="text-center text-muted mt-4 mb-0">Đã có tài khoản? <a routerLink="/login">Đăng nhập</a></p>
+    </div>
+  </div>
+</div>

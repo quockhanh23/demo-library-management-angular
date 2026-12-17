@@ -1,8 +1,12 @@
 export interface Book {
-  id?: string;
+  id?: number;
   title?: string;
   author?: string;
   publisher?: string;
-  yearPublished?: string;
-  isAvailable?: boolean;
+  yearPublished?: number;
+  available?: boolean;
+  idCategory?: number | null;
+  coverPhoto?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }

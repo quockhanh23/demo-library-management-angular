@@ -1,74 +1,63 @@
 import {Component, OnInit} from '@angular/core';
-import {BookService} from "../../service/book.service";
-import {Book} from "../../models/book";
-import {PageImpl} from "../../models/page-impl";
+import {FormBuilder, FormGroup} from '@angular/forms';
+import {BookService} from '../../service/book.service';
+import {CategoryService} from '../../service/category.service';
+import {AuthService} from '../../service/auth.service';
+import {Book} from '../../models/book';
+import {Category} from '../../models/category';
+import {PageImpl} from '../../models/page-impl';
+import {trackById} from '../../shared/utils';
 
 @Component({
   selector: 'app-book-list',
   templateUrl: './book-list.component.html',
-  styleUrls: ['./book-list.component.css']
 })
 export class BookListComponent implements OnInit {
-  page?: PageImpl
-  books?: Book[]
-  pageSize?: number = 0;
-  currentPage?: number = 0;
-  currentPageAddOne?: number = 1;
-  previousPageNumber?: number = 1;
-  currentNumber?: number = 2;
-  nextPageNumber?: number = 3;
-  checkAddBook = false;
 
-  constructor(private bookService: BookService) {
+  readonly pageSize = 8;
+  readonly trackById = trackById;
+  page?: PageImpl<Book>;
+  categories: Category[] = [];
+  // id thể loại -> tên, tra nhanh khi hiển thị từng cuốn sách
+  categoryNames = new Map<number, string>();
+  showCreateForm = false;
+
+  searchForm: FormGroup = this.formBuilder.group({
+    keyword: [''],
+    idCategory: [null],
+  });
+
+  constructor(private bookService: BookService,
+              private categoryService: CategoryService,
+              private formBuilder: FormBuilder,
+              public authService: AuthService) {
   }
 
   ngOnInit(): void {
-    this.getAllBook(0, 10);
+    this.categoryService.getAll().subscribe(rs => {
+      this.categories = rs;
+      this.categoryNames = new Map(rs.map(c => [c.id!, c.type ?? '']));
+    });
+    this.getAllBook(0);
   }
 
-  getAllBook(page: any, size: any) {
-    this.bookService.getAllBook(page, size).subscribe(rs => {
-      this.page = rs
-      this.currentPage = rs.page.number
-      this.books = rs.content
-    })
+  // Điều kiện tìm kiếm đã bấm "Tìm"; chuyển trang dùng điều kiện này, không dùng chữ đang gõ dở
+  private keyword = '';
+  private idCategory: number | null = null;
+
+  getAllBook(page: number): void {
+    this.bookService.getAllBook(page, this.pageSize, this.keyword, this.idCategory)
+      .subscribe(rs => this.page = rs);
   }
 
-  previousPage() {
-    if (this.currentPage != null && this.currentPage > 0) {
-      this.currentPage--;
-      this.currentPageAddOne = this.currentPage + 1
-      this.getAllBook(this.currentPage, 10);
-      console.log("currentPage: " + this.currentPage)
-      if (this.currentPage == 0 || this.currentPage == 1) {
-        this.currentNumber = 2
-        this.previousPageNumber = 1
-        this.nextPageNumber = 3
-      } else {
-        this.currentNumber = this.currentPage + 1
-        this.previousPageNumber = this.currentPage
-        this.nextPageNumber = this.currentPage + 2
-      }
-    }
+  search(): void {
+    this.keyword = this.searchForm.value.keyword ?? '';
+    this.idCategory = this.searchForm.value.idCategory;
+    this.getAllBook(0);
   }
 
-  nextPage() {
-    if (this.books == null || this.books.length == 0) return
-    // @ts-ignore
-    if (this.currentPage != null && (this.currentPage + 1) * this.pageSize < this.page?.page.totalElements) {
-      this.currentPage++;
-      this.currentPageAddOne = this.currentPage + 1
-      this.getAllBook(this.currentPage, 10);
-      this.currentNumber = this.currentPage + 1
-      this.previousPageNumber = this.currentPage
-      this.nextPageNumber = this.currentPage + 2
-    }
-  }
-
-  addNewBook() {
-    this.checkAddBook = true
-  }
-  closeAddNewBook() {
-    this.checkAddBook = false
+  onBookSaved(): void {
+    this.showCreateForm = false;
+    this.getAllBook(0);
   }
 }

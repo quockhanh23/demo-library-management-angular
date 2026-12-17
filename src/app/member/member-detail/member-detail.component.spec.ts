@@ -1,6 +1,12 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import {ComponentFixture, TestBed} from '@angular/core/testing';
+import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {RouterTestingModule} from '@angular/router/testing';
+import {ReactiveFormsModule} from '@angular/forms';
+import {ToastrModule} from 'ngx-toastr';
 
-import { MemberDetailComponent } from './member-detail.component';
+import {MemberDetailComponent} from './member-detail.component';
+import {LabelPipe} from '../../shared/pipes';
+import {PaginationComponent} from '../../shared/pagination/pagination.component';
 
 describe('MemberDetailComponent', () => {
   let component: MemberDetailComponent;
@@ -8,9 +14,10 @@ describe('MemberDetailComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [ MemberDetailComponent ]
+      imports: [HttpClientTestingModule, RouterTestingModule, ReactiveFormsModule, ToastrModule.forRoot()],
+      declarations: [MemberDetailComponent, LabelPipe, PaginationComponent]
     })
-    .compileComponents();
+      .compileComponents();
   });
 
   beforeEach(() => {

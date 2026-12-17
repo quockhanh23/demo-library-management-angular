@@ -1,1 +1,162 @@
-<p>book-detail works!</p>
+<a routerLink="/books" class="back-link"><i class="material-icons-round">arrow_back</i>Quay lại danh sách</a>
+
+<div *ngIf="book">
+  <!-- Thông tin sách -->
+  <div class="card mb-4">
+    <div class="card-body">
+      <div class="row">
+        <div class="col-md-4 col-lg-3 mb-4 mb-md-0">
+          <div class="cover detail-cover">
+            <img *ngIf="book.coverPhoto && !coverError" [src]="book.coverPhoto" [alt]="book.title" (error)="coverError = true">
+            <div *ngIf="!book.coverPhoto || coverError" class="cover-empty">
+              <i class="material-icons-round">menu_book</i>Chưa có ảnh bìa
+            </div>
+          </div>
+        </div>
+        <div class="col-md-8 col-lg-9">
+          <span class="badge mb-2" [ngClass]="book.available ? 'badge-success' : 'badge-secondary'">
+            {{book.available ? 'Còn sách' : 'Đang được mượn'}}
+          </span>
+          <h2 class="mb-1">{{book.title}}</h2>
+          <p class="text-muted mb-0">{{book.author || 'Chưa rõ tác giả'}}</p>
+
+          <div class="d-flex align-items-center mt-3" *ngIf="summary">
+            <span class="rating-big">{{summary.average | number:'1.1-1'}}</span>
+            <div>
+              <div class="star">{{summary.average | stars}}</div>
+              <small class="text-muted">{{summary.total}} lượt đánh giá · {{views}} lượt xem</small>
+            </div>
+          </div>
+
+          <div class="meta-list">
+            <div class="meta-item"><small>Nhà xuất bản</small><b>{{book.publisher || 'Chưa rõ'}}</b></div>
+            <div class="meta-item"><small>Năm xuất bản</small><b>{{book.yearPublished || 'Chưa rõ'}}</b></div>
+            <div class="meta-item"><small>Thể loại</small><b>{{categoryName || 'Chưa phân loại'}}</b></div>
+          </div>
+
+          <div *ngIf="authService.isAdmin()">
+            <button type="button" class="btn btn-outline-primary mr-2" (click)="showEditForm = !showEditForm">
+              <i class="material-icons-round">{{showEditForm ? 'close' : 'edit'}}</i>{{showEditForm ? 'Đóng' : 'Sửa sách'}}
+            </button>
+            <button type="button" class="btn btn-outline-danger" (click)="deleteBook()">
+              <i class="material-icons-round">delete</i>Xóa sách
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card mb-4" *ngIf="showEditForm">
+    <div class="card-body">
+      <h5 class="card-title"><i class="material-icons-round">edit_note</i>Sửa thông tin sách</h5>
+      <app-book-create [book]="book" (saved)="onBookSaved()"></app-book-create>
+    </div>
+  </div>
+
+  <div class="row">
+    <!-- Nội dung sách (cần đăng nhập) -->
+    <div class="col-lg-8 mb-4" *ngIf="authService.isLoggedIn(); else loginHint">
+      <div class="card h-100">
+        <div class="card-body">
+          <h5 class="card-title"><i class="material-icons-round">chrome_reader_mode</i>Đọc sách</h5>
+          <div class="empty-state" *ngIf="pageBookPage?.content?.length === 0">
+            <i class="material-icons-round">description</i>Sách chưa có nội dung.
+          </div>
+          <div *ngFor="let p of pageBookPage?.content; trackBy: trackById" class="book-page">
+            <!-- Đang xem -->
+            <ng-container *ngIf="editingPageId !== p.id; else editPage">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge badge-info">Trang {{p.numberOfPages}}</span>
+                <span *ngIf="authService.isAdmin()" class="text-nowrap">
+                  <button type="button" class="btn btn-sm btn-light btn-icon mr-1" (click)="startEditPage(p)" title="Sửa trang">
+                    <i class="material-icons-round">edit</i>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-outline-danger btn-icon" (click)="deletePage(p)" title="Xóa trang">
+                    <i class="material-icons-round">delete</i>
+                  </button>
+                </span>
+              </div>
+              <div class="book-page-content">{{p.content}}</div>
+            </ng-container>
+
+            <!-- Đang sửa (admin) -->
+            <ng-template #editPage>
+              <form [formGroup]="editPageForm" (ngSubmit)="savePage(p)">
+                <div class="form-row">
+                  <div class="form-group col-md-3">
+                    <label>Số trang</label>
+                    <input type="number" class="form-control" formControlName="numberOfPages"
+                           [class.is-invalid]="isInvalid(editPageForm, 'numberOfPages')">
+                    <div class="invalid-feedback">Số trang phải lớn hơn 0</div>
+                  </div>
+                  <div class="form-group col-md-9">
+                    <label>Nội dung</label>
+                    <textarea class="form-control" rows="5" formControlName="content"
+                              [class.is-invalid]="isInvalid(editPageForm, 'content')"></textarea>
+                    <div class="invalid-feedback">Vui lòng nhập nội dung</div>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-sm btn-primary mr-1"><i class="material-icons-round">save</i>Lưu</button>
+                <button type="button" class="btn btn-sm btn-light" (click)="editingPageId = null">Hủy</button>
+              </form>
+            </ng-template>
+          </div>
+          <app-pagination [page]="pageBookPage?.page" (pageChange)="loadPages($event)"></app-pagination>
+
+          <form *ngIf="authService.isAdmin()" [formGroup]="pageForm" (ngSubmit)="addPage()" class="mt-4 pt-3 border-top">
+            <h6 class="mb-3">Thêm trang</h6>
+            <div class="form-row">
+              <div class="form-group col-md-3">
+                <input type="number" class="form-control" formControlName="numberOfPages" placeholder="Số trang"
+                       [class.is-invalid]="isInvalid(pageForm, 'numberOfPages')">
+                <div class="invalid-feedback">Số trang phải lớn hơn 0</div>
+              </div>
+              <div class="form-group col-md-9">
+                <textarea class="form-control" rows="3" formControlName="content" placeholder="Nội dung trang"
+                          [class.is-invalid]="isInvalid(pageForm, 'content')"></textarea>
+                <div class="invalid-feedback">Vui lòng nhập nội dung</div>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="material-icons-round">add</i>Thêm trang</button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <ng-template #loginHint>
+      <div class="col-lg-8 mb-4">
+        <div class="card h-100 empty-state">
+          <i class="material-icons-round">lock</i>
+          <p class="mb-3"><a routerLink="/login">Đăng nhập</a> để đọc nội dung và đánh giá sách.</p>
+        </div>
+      </div>
+    </ng-template>
+
+    <!-- Đánh giá -->
+    <div class="col-lg-4 mb-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <h5 class="card-title"><i class="material-icons-round">reviews</i>Đánh giá</h5>
+          <div *ngIf="authService.isLoggedIn()" class="mb-3 p-3 rounded bg-light text-center">
+            <small class="text-muted d-block mb-1">Đánh giá của bạn</small>
+            <button type="button" class="btn btn-link rate-btn" *ngFor="let level of levels"
+                    (click)="rate(level)" [title]="level + ' sao'">{{level <= myRating ? '★' : '☆'}}</button>
+          </div>
+
+          <p class="text-muted text-center my-4" *ngIf="evaluatePage?.content?.length === 0">Chưa có đánh giá nào.</p>
+          <div class="review-item" *ngFor="let e of evaluatePage?.content; trackBy: trackById">
+            <div>
+              <div class="star">{{e.evaluateLevel | stars}}</div>
+              <small class="text-muted">Thành viên #{{e.idMember}} · {{e.createdAt | date:'dd/MM/yyyy HH:mm'}}</small>
+            </div>
+            <button *ngIf="canDeleteEvaluate(e)" type="button" class="btn btn-sm btn-outline-danger btn-icon"
+                    (click)="deleteEvaluate(e)" title="Xóa đánh giá">
+              <i class="material-icons-round">delete</i>
+            </button>
+          </div>
+          <app-pagination [page]="evaluatePage?.page" (pageChange)="loadEvaluates($event)"></app-pagination>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

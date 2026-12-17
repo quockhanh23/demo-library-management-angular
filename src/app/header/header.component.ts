@@ -1,16 +1,22 @@
-import {Component, OnInit} from '@angular/core';
+import {Component} from '@angular/core';
+import {Router} from '@angular/router';
+import {ToastrService} from 'ngx-toastr';
+import {AuthService} from '../service/auth.service';
 
 @Component({
   selector: 'app-header',
   templateUrl: './header.component.html',
-  styleUrls: ['./header.component.css']
 })
-export class HeaderComponent implements OnInit {
+export class HeaderComponent {
 
-  constructor() {
+  constructor(public authService: AuthService,
+              private router: Router,
+              private toastr: ToastrService) {
   }
 
-  ngOnInit(): void {
+  logout(): void {
+    this.authService.logout();
+    this.toastr.success('Đã đăng xuất');
+    this.router.navigate(['/books']);
   }
-
 }

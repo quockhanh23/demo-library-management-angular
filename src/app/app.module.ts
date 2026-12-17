@@ -4,11 +4,10 @@ import {AppRoutingModule} from './app-routing.module';
 import {AppComponent} from './app.component';
 import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
 import {DialogComponent} from './dialog/dialog.component';
-import {MaterialModule} from "./material/material.module";
-import {ToastrModule} from "ngx-toastr";
-import {NgbModule} from '@ng-bootstrap/ng-bootstrap';
-import {ReactiveFormsModule} from "@angular/forms";
-import {HttpClientModule} from "@angular/common/http";
+import {MaterialModule} from './material/material.module';
+import {ToastrModule} from 'ngx-toastr';
+import {ReactiveFormsModule} from '@angular/forms';
+import {HTTP_INTERCEPTORS, HttpClientModule} from '@angular/common/http';
 import {AdminActionComponent} from './admin/admin-action/admin-action.component';
 import {MemberCreateComponent} from './member/member-create/member-create.component';
 import {MemberDetailComponent} from './member/member-detail/member-detail.component';
@@ -17,6 +16,10 @@ import {BookListComponent} from './book/book-list/book-list.component';
 import {BookDetailComponent} from './book/book-detail/book-detail.component';
 import {FooterComponent} from './footer/footer.component';
 import {HeaderComponent} from './header/header.component';
+import {LoginComponent} from './auth/login/login.component';
+import {PaginationComponent} from './shared/pagination/pagination.component';
+import {LabelPipe, StarsPipe} from './shared/pipes';
+import {AuthInterceptor} from './interceptor/auth.interceptor';
 
 @NgModule({
   declarations: [
@@ -29,19 +32,25 @@ import {HeaderComponent} from './header/header.component';
     BookListComponent,
     BookDetailComponent,
     FooterComponent,
-    HeaderComponent
+    HeaderComponent,
+    LoginComponent,
+    PaginationComponent,
+    LabelPipe,
+    StarsPipe,
   ],
   imports: [
     BrowserModule,
     AppRoutingModule,
     BrowserAnimationsModule,
     MaterialModule,
-    ToastrModule.forRoot(),
-    NgbModule,
+    ToastrModule.forRoot({timeOut: 3000, preventDuplicates: true}),
     ReactiveFormsModule,
     HttpClientModule,
   ],
-  providers: [],
+  providers: [
+    // Gắn token + hiển thị lỗi cho mọi request
+    {provide: HTTP_INTERCEPTORS, useClass: AuthInterceptor, multi: true},
+  ],
   bootstrap: [AppComponent]
 })
 export class AppModule {

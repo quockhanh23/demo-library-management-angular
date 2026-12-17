@@ -1,4 +1,7 @@
 export interface PageBook {
-  id?: string;
+  id?: number;
   content?: string;
+  numberOfPages?: number;
+  idBook?: number;
+  createdAt?: string;
 }

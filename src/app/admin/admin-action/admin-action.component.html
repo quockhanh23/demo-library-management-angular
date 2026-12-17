@@ -1,1 +1,249 @@
-<p>admin-action works!</p>
+<div class="page-header">
+  <div>
+    <h2>Quản trị</h2>
+    <p>Quản lý thành viên, thể loại, phiếu mượn, đánh giá và lượt xem</p>
+  </div>
+</div>
+
+<div class="tabs">
+  <button type="button" [class.active]="tab === 'members'" (click)="selectTab('members')">
+    <i class="material-icons-round">group</i>Thành viên
+  </button>
+  <button type="button" [class.active]="tab === 'categories'" (click)="selectTab('categories')">
+    <i class="material-icons-round">category</i>Thể loại
+  </button>
+  <button type="button" [class.active]="tab === 'transactions'" (click)="selectTab('transactions')">
+    <i class="material-icons-round">swap_horiz</i>Mượn / trả sách
+  </button>
+  <button type="button" [class.active]="tab === 'evaluates'" (click)="selectTab('evaluates')">
+    <i class="material-icons-round">star</i>Đánh giá
+  </button>
+  <button type="button" [class.active]="tab === 'views'" (click)="selectTab('views')">
+    <i class="material-icons-round">visibility</i>Lượt xem
+  </button>
+</div>
+
+<!-- ============ Thành viên ============ -->
+<div *ngIf="tab === 'members'">
+  <div class="card table-card">
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead>
+        <tr>
+          <th>ID</th>
+          <th>Thành viên</th>
+          <th>Vai trò</th>
+          <th>Trạng thái</th>
+          <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr *ngFor="let m of memberPage?.content; trackBy: trackById">
+          <td class="text-muted">#{{m.id}}</td>
+          <td>
+            <div class="d-flex align-items-center">
+              <span class="avatar-initial">{{m.name?.charAt(0) | uppercase}}</span>
+              <div>
+                <div class="font-weight-bold">{{m.name}}</div>
+                <small class="text-muted">{{m.email}}</small>
+              </div>
+            </div>
+          </td>
+          <td><span class="badge" [ngClass]="m.role === 'ADMIN' ? 'badge-info' : 'badge-secondary'">{{(m.role || 'MEMBER') | label}}</span></td>
+          <td style="min-width: 160px">
+            <span *ngIf="m.role === 'ADMIN'" class="badge badge-success">{{m.status | label}}</span>
+            <select *ngIf="m.role !== 'ADMIN'" #statusSelect class="form-control form-control-sm"
+                    (change)="changeStatus(m, statusSelect)">
+              <option *ngFor="let st of statuses" [value]="st" [selected]="st === m.status">{{st | label}}</option>
+            </select>
+          </td>
+          <td class="text-right text-nowrap">
+            <a class="btn btn-sm btn-light btn-icon mr-1" [routerLink]="['/detailMember', m.id]" title="Xem">
+              <i class="material-icons-round">visibility</i>
+            </a>
+            <button *ngIf="m.role !== 'ADMIN'" type="button" class="btn btn-sm btn-outline-danger btn-icon"
+                    (click)="deleteMember(m)" title="Xóa">
+              <i class="material-icons-round">delete</i>
+            </button>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <app-pagination [page]="memberPage?.page" (pageChange)="loadMembers($event)"></app-pagination>
+</div>
+
+<!-- ============ Thể loại ============ -->
+<div *ngIf="tab === 'categories'" class="row">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-body">
+        <form class="d-flex mb-3" [formGroup]="categoryForm" (ngSubmit)="addCategory()">
+          <input class="form-control mr-2" formControlName="type" placeholder="Tên thể loại mới"
+                 [class.is-invalid]="isInvalid(categoryForm, 'type')">
+          <button type="submit" class="btn btn-primary text-nowrap"><i class="material-icons-round">add</i>Thêm</button>
+        </form>
+        <div class="empty-state" *ngIf="categories.length === 0">
+          <i class="material-icons-round">category</i>Chưa có thể loại nào.
+        </div>
+        <div class="review-item" *ngFor="let c of categories; trackBy: trackById">
+          <ng-container *ngIf="editingCategoryId !== c.id; else editing">
+            <span class="font-weight-bold">{{c.type}}</span>
+            <span class="text-nowrap">
+              <button type="button" class="btn btn-sm btn-light btn-icon mr-1" (click)="startEditCategory(c)" title="Sửa">
+                <i class="material-icons-round">edit</i>
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-danger btn-icon" (click)="deleteCategory(c)" title="Xóa">
+                <i class="material-icons-round">delete</i>
+              </button>
+            </span>
+          </ng-container>
+          <ng-template #editing>
+            <input class="form-control form-control-sm mr-2" [formControl]="editingCategoryType"
+                   (keyup.enter)="saveCategory(c)" (keyup.escape)="editingCategoryId = null">
+            <span class="text-nowrap">
+              <button type="button" class="btn btn-sm btn-primary mr-1" (click)="saveCategory(c)">Lưu</button>
+              <button type="button" class="btn btn-sm btn-light" (click)="editingCategoryId = null">Hủy</button>
+            </span>
+          </ng-template>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Mượn / trả sách ============ -->
+<div *ngIf="tab === 'transactions'">
+  <form class="card toolbar" [formGroup]="transactionForm" (ngSubmit)="createTransaction()">
+    <div class="form-row align-items-center">
+      <div class="col-sm-4 mb-2 mb-sm-0">
+        <input type="number" class="form-control" formControlName="memberId" placeholder="ID thành viên"
+               [class.is-invalid]="isInvalid(transactionForm, 'memberId')">
+      </div>
+      <div class="col-sm-4 mb-2 mb-sm-0">
+        <input type="number" class="form-control" formControlName="bookId" placeholder="ID sách"
+               [class.is-invalid]="isInvalid(transactionForm, 'bookId')">
+      </div>
+      <div class="col-sm-4">
+        <button type="submit" class="btn btn-primary btn-block"><i class="material-icons-round">post_add</i>Tạo phiếu mượn</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="card table-card">
+    <div class="table-responsive">
+      <table class="table table-hover">
+        <thead>
+        <tr>
+          <th>#</th>
+          <th>Thành viên</th>
+          <th>Sách</th>
+          <th>Ngày mượn</th>
+          <th>Ngày trả</th>
+          <th>Trạng thái</th>
+          <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr *ngFor="let t of transactionPage?.content; trackBy: trackById">
+          <td class="text-muted">{{t.id}}</td>
+          <td><a [routerLink]="['/detailMember', t.memberId]">#{{t.memberId}}</a></td>
+          <td><a [routerLink]="['/detailBook', t.bookId]">#{{t.bookId}}</a></td>
+          <td class="text-nowrap">{{t.transactionDate | date:'dd/MM/yyyy HH:mm'}}</td>
+          <td class="text-nowrap">{{(t.returnDate | date:'dd/MM/yyyy HH:mm') || '—'}}</td>
+          <td>
+            <span class="badge" [ngClass]="{
+              'badge-warning': t.status === 'PROGRESS',
+              'badge-success': t.status === 'COMPLETED',
+              'badge-secondary': t.status === 'CANCELED'}">{{t.status | label}}</span>
+          </td>
+          <td class="text-right text-nowrap">
+            <ng-container *ngIf="t.status === 'PROGRESS'">
+              <button type="button" class="btn btn-sm btn-primary mr-1" (click)="returnBook(t)">
+                <i class="material-icons-round">assignment_return</i>Trả sách
+              </button>
+              <button type="button" class="btn btn-sm btn-light mr-1" (click)="cancelTransaction(t)">Hủy</button>
+            </ng-container>
+            <button type="button" class="btn btn-sm btn-outline-danger btn-icon" (click)="deleteTransaction(t)" title="Xóa">
+              <i class="material-icons-round">delete</i>
+            </button>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <app-pagination [page]="transactionPage?.page" (pageChange)="loadTransactions($event)"></app-pagination>
+</div>
+
+<!-- ============ Đánh giá ============ -->
+<div *ngIf="tab === 'evaluates'">
+  <div class="card table-card">
+    <div class="empty-state" *ngIf="evaluatePage?.content?.length === 0">
+      <i class="material-icons-round">star_border</i>Chưa có đánh giá nào.
+    </div>
+    <div class="table-responsive" *ngIf="evaluatePage?.content?.length">
+      <table class="table table-hover">
+        <thead>
+        <tr>
+          <th>#</th>
+          <th>Sách</th>
+          <th>Thành viên</th>
+          <th>Số sao</th>
+          <th>Thời gian</th>
+          <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr *ngFor="let e of evaluatePage?.content; trackBy: trackById">
+          <td class="text-muted">{{e.id}}</td>
+          <td><a [routerLink]="['/detailBook', e.idBook]">Sách #{{e.idBook}}</a></td>
+          <td><a [routerLink]="['/detailMember', e.idMember]">#{{e.idMember}}</a></td>
+          <td class="text-nowrap"><span class="star">{{e.evaluateLevel | stars}}</span></td>
+          <td class="text-nowrap">{{e.createdAt | date:'dd/MM/yyyy HH:mm'}}</td>
+          <td class="text-right">
+            <button type="button" class="btn btn-sm btn-outline-danger btn-icon" (click)="deleteEvaluate(e)" title="Xóa">
+              <i class="material-icons-round">delete</i>
+            </button>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <app-pagination [page]="evaluatePage?.page" (pageChange)="loadEvaluates($event)"></app-pagination>
+</div>
+
+<!-- ============ Lượt xem ============ -->
+<div *ngIf="tab === 'views'">
+  <div class="card table-card">
+    <div class="empty-state" *ngIf="viewPage?.content?.length === 0">
+      <i class="material-icons-round">visibility_off</i>Chưa có lượt xem nào.
+    </div>
+    <div class="table-responsive" *ngIf="viewPage?.content?.length">
+      <table class="table table-hover">
+        <thead>
+        <tr>
+          <th>#</th>
+          <th>Sách</th>
+          <th>Người xem</th>
+          <th>Thời gian</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr *ngFor="let v of viewPage?.content; trackBy: trackById">
+          <td class="text-muted">{{v.id}}</td>
+          <td><a [routerLink]="['/detailBook', v.idBook]">Sách #{{v.idBook}}</a></td>
+          <td>
+            <a *ngIf="v.idMember; else guest" [routerLink]="['/detailMember', v.idMember]">Thành viên #{{v.idMember}}</a>
+            <ng-template #guest><span class="badge badge-secondary">Khách</span></ng-template>
+          </td>
+          <td class="text-nowrap">{{v.createdAt | date:'dd/MM/yyyy HH:mm'}}</td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <app-pagination [page]="viewPage?.page" (pageChange)="loadViews($event)"></app-pagination>
+</div>

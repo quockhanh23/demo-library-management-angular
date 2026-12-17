@@ -1,0 +1,31 @@
+<div class="auth-wrap">
+  <div class="card">
+    <div class="card-body">
+      <div class="auth-icon"><i class="material-icons-round">lock_open</i></div>
+      <h3 class="text-center mb-1">Chào mừng trở lại</h3>
+      <p class="text-center text-muted mb-4">Đăng nhập để đọc và đánh giá sách</p>
+      <form [formGroup]="loginForm" (ngSubmit)="login()">
+        <div class="form-group">
+          <label for="email">Email</label>
+          <div class="input-icon">
+            <i class="material-icons-round">mail</i>
+            <input id="email" type="email" class="form-control" formControlName="email" placeholder="ban@email.com"
+                   autocomplete="email" [class.is-invalid]="isInvalid(loginForm, 'email')">
+            <div class="invalid-feedback">Vui lòng nhập email hợp lệ</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="password">Mật khẩu</label>
+          <div class="input-icon">
+            <i class="material-icons-round">lock</i>
+            <input id="password" type="password" class="form-control" formControlName="password" placeholder="••••••"
+                   autocomplete="current-password" [class.is-invalid]="isInvalid(loginForm, 'password')">
+            <div class="invalid-feedback">Vui lòng nhập mật khẩu</div>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block py-2 mt-4">Đăng nhập</button>
+      </form>
+      <p class="text-center text-muted mt-4 mb-0">Chưa có tài khoản? <a routerLink="/register">Đăng ký ngay</a></p>
+    </div>
+  </div>
+</div>
